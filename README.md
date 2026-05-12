@@ -22,9 +22,9 @@ This directory contains the notebooks and helper scripts used in the re-implemen
 
 
 
-### 2.1 DoRA for LLaMA-13B commonsense reasoning
+### 2.1 DoRA for LLaMA commonsense reasoning
 
-We re-implemented the DoRA setup for LLaMA-13B language model on commonsense reasoning benchmarks. The corresponding outputs are stored in `results/Llama13B-Commense-Results/`.
+We re-implemented the DoRA setup for 4 LLaMA models on commonsense reasoning benchmarks. The sample corresponding outputs are stored in `results/Llama13B-Commense-Results/`.
 
 The re-implementation includes:
 
@@ -109,25 +109,18 @@ This folder contains the outputs from the Chinese painting diffusion experiment.
 	- `lora/`
 	Each subfolder currently contains prompt-level images such as `*_prompt_1.png` through `*_prompt_6.png`.
 - `losses/`: loss logs and summaries.
-	- `dora_losses.csv` / `dora_losses.json`
-	- `full_losses.csv` / `full_losses.json`
-	- `lora_losses.csv` / `lora_losses.json`
-	- `loss_summary.json`
+
 - `metrics/`: evaluation summaries.
-	- `style_similarity_scores.csv`
-	- `style_similarity_summary.csv`
-	- `trainable_params_summary.csv`
-	- `trainable_params_summary.json`
+
 - `plots/`: comparison figures, including:
-	- `loss_comparison_3way.png`
-	- `ultimate_4way_comparison.png`
-	- `final_average_loss_bar.png`
-	- `style_similarity_bar.png`
-	- `trainable_params_bar.png`
-	- `inference_grid.png`
-	- `Copy of inference_grid.png`
 
 These files document the comparison across base, LoRA, DoRA, and full fine-tuning settings.
+
+### 4.3 `Other-results/`
+
+Find our Image-video understanding task results on VQA dataset in `IVT-results/`, which was unfortunately not saved due to space constraints so we only have a screenshot.
+
+We also tried diffusion models on other datasets, such as line sketches of birthday cake using TU-Berlin dataset and the beloved Slay the Spire 2 Character "The Defect"! 
 
 ## 5. `poster/`
 
