@@ -12,6 +12,7 @@ This directory contains the notebooks and helper scripts used in the re-implemen
 
 - `DoRA_Reimplementation_13B.ipynb`: the LLaMA-13B model DoRA re-implementation notebook for commonsense reasoning, as an example of our code for re-implementing authors Results 5.1  Commonsense Reasoning.
 - `DoRA_IVT.ipynb`: a DoRA re-implementation notebook for the Image/Video-Text Understanding experiment.
+- `DoRA_weight_decomposition.ipynb`: a notebook that analyzes DoRA weight decomposition and related training behavior for LLaMA2-7B.
 - `coco_val_compact.py`: a utility script for building a compact COCO validation set for DoRA_IVT.
 - `tsv_to_h5.py`: a helper script for converting TSV data into HDF5 format for DoRA_IVT.
 - `Complete_Pipeline_Diffusion_DoRA_Small_Set_Chinese_Paintings.ipynb`: the end-to-end pipeline for comparing LoRA/DoRA and full fine-tuning performance on diffusion models.
