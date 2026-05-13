@@ -1,141 +1,59 @@
-# DORA Re-Implementation
+# DoRA the Explorer
 
-This repository contains our re-implementation work for DoRA-based experiments on two tracks:
-1. DoRA fine-tuning/evaluation for commonsense reasoning with 4 LLaMA models.
-2. DoRA in diffusion model fine-tuning for Chinese ink-wash painting generation
+## 1. Introduction
 
-The repository is organized in folders listed below. Each section describes what is currently present in the workspace and how it relates to the re-implementation.
+This repository contains our CS 4782/5782 project re-implementing and extending **DoRA: Weight-Decomposed Low-Rank Adaptation** by Liu et al. (2024). DoRA improves parameter-efficient fine-tuning by decomposing pretrained weights into magnitude and direction, then applying low-rank updates to the direction while separately tuning magnitude.
 
-## 1. `code/`
+## 2. Chosen Result
 
-This directory contains the notebooks and helper scripts used in the re-implementation:
+We aimed to reproduce the paper's commonsense reasoning comparison between LoRA and DoRA, centered on **Table 1** of the original paper. This result matters because it tests the paper's main claim that weight decomposition can narrow the performance gap between LoRA-style PEFT and full fine-tuning.
 
-- `DoRA_Reimplementation_13B.ipynb`: the LLaMA-13B model DoRA re-implementation notebook for commonsense reasoning, as an example of our code for re-implementing authors Results 5.1  Commonsense Reasoning.
-- `DoRA_IVT.ipynb`: a DoRA re-implementation notebook for the Image/Video-Text Understanding experiment.
-- `DoRA_weight_decomposition.ipynb`: a notebook that analyzes DoRA weight decomposition and related training behavior for LLaMA2-7B.
-- `coco_val_compact.py`: a utility script for building a compact COCO validation set for DoRA_IVT.
-- `tsv_to_h5.py`: a helper script for converting TSV data into HDF5 format for DoRA_IVT.
-- `Complete_Pipeline_Diffusion_DoRA_Small_Set_Chinese_Paintings.ipynb`: the end-to-end pipeline for comparing LoRA/DoRA and full fine-tuning performance on diffusion models.
+## 3. GitHub Contents
 
+`code/` contains the commonsense, diffusion, RLHF/DPO, and weight-decomposition notebooks. `data/` stores local commonsense JSON datasets and Chinese ink-wash images, while `results/` is split into `Commonsense-Results/`, `Diffusion-Chinese-painting-results/`, and `RLHF-results/`.
 
+## 4. Re-implementation Details
 
-## 2. What we re-implemented
+We re-implemented DoRA with a custom `DoRALinear` layer that freezes the original LLaMA weights and trains only a low-rank directional update plus a separate magnitude vector. Experiments use LLaMA-family models, LoRA/DoRA ranks 16 and 32, modules `q_proj`, `k_proj`, `v_proj`, `up_proj`, and `down_proj`, and eight commonsense datasets: BoolQ, PIQA, SIQA, HellaSwag, WinoGrande, ARC-e, ARC-c, and OBQA.
 
+Due to compute limits, we used reduced training/evaluation subsets rather than the full paper-scale setup. We also added two extensions: SDXL Chinese ink-wash style tuning with DoRA on U-Net attention layers, and RLHF-style comparison of LoRA and DoRA using DPO on Anthropic HH-RLHF.
 
+## 5. Reproduction Steps
 
-### 2.1 DoRA for LLaMA commonsense reasoning
+Install the main dependencies:
 
-We re-implemented the DoRA setup for 4 LLaMA models on commonsense reasoning benchmarks. The sample corresponding outputs are stored in `results/Llama13B-Commense-Results/`.
+```bash
+pip install torch transformers==4.44.2 accelerate==0.34.2 datasets==2.21.0 peft sentencepiece safetensors tqdm pandas matplotlib seaborn
+```
 
-The re-implementation includes:
+Run `code/DoRA_Reimplementation.ipynb` for commonsense reasoning, `code/Complete_Pipeline_Diffusion_DoRA_Small_Set_Chinese_Paintings.ipynb` for the diffusion extension, and `code/RLHF_ManualDPO_LoRA_vs_CustomDoRA.ipynb` for the DPO/RLHF extension. A CUDA GPU is required for practical reproduction; we used Colab G4 and H100 GPUs, where G4 costs about 8.71 compute units/hour and H100 costs about 18 compute units/hour.
 
-- a DoRA checkpoint for rank-16 adaptation,
-- predictions for rank-0 and rank-16 settings,
-- comparison tables and charts for different methods,
-- a reproduced version of the paper-style summary table.
+Training one base model across both DoRA ranks 16 and 32 can take about 5-8 hours depending on the model and evaluation choice. H100 is roughly 20% faster than G4 in our runs, but it also consumes more Colab compute units per hour.
 
-### 2.2 Diffusion + DoRA for Chinese ink-wash paintings
+In `DoRA_Reimplementation.ipynb`, choose exactly one base model by uncommenting one `BASE_MODEL` line: `yahma/llama-13b-hf`, `meta-llama/Llama-2-7b-hf`, `meta-llama/Meta-Llama-3-8B`, or `yahma/llama-7b-hf`. When changing the model, also update the scheduler learning rates in `EXPERIMENTS`: LLaMA-7B uses DoRA r16 `2e-4` and r32 `1e-4`; LLaMA-13B uses r16 `3e-4` and r32 `2e-4`; LLaMA2-7B uses both ranks at `2e-4`; LLaMA3-8B uses both ranks at `1e-4`.
 
-We re-implemented a complete diffusion fine-tuning pipeline for a small Chinese ink wash landscape painting dataset. The experiment compares multiple training strategies and records their outputs in `results/Diffusion-Chinese-painting-results/`.
+The notebook includes two evaluation paths: our NLL candidate-scoring evaluation and the paper-style generation/parsing evaluation. Run only one of these evaluation sections before the main experiment loop, because both define `predict_example`, `evaluate_task`, and `evaluate_all_tasks`, and the later cell will overwrite the earlier functions.
 
-The re-implementation includes:
+For formal runs with `MAX_TRAIN_SAMPLES = 10000` and `MAX_EVAL_SAMPLES = 200`, skip the `SMOKE_TEST_MODE` configuration cell or set `SMOKE_TEST_MODE = False`. If the smoke-test cell is run as written, it overrides the experiment to `MAX_TRAIN_SAMPLES = 64`, `MAX_EVAL_SAMPLES = 16`, one epoch, and rank 16 only.
 
-- a base diffusion model for reference,
-- a LoRA fine-tuning baseline,
-- a DoRA fine-tuning variant,
-- a full fine-tuning baseline,
-- generated image samples for prompt-level comparison,
-- loss curves and summary statistics,
-- style-similarity and trainable-parameter analyses.
+For `code/RLHF_ManualDPO_LoRA_vs_CustomDoRA.ipynb`, the provided `results/RLHF-results/rlhf_dpo_results.csv` was produced using LLaMA-7B with 5,000 training samples and 1,000 test samples. This RLHF/DPO run took about 2 hours on a Colab G4 GPU.
 
-### 2.3 DoRA_IVT notebook
+## 6. Results/Insights
 
-`DoRA_IVT.ipynb` is included as a separate DoRA experiment notebook. It is part of the current re-implementation workspace and can be used to inspect or extend the IVT-related experiment flow.
+Under our constrained setup, DoRA was generally competitive with LoRA and often improved average commonsense accuracy at higher rank: for LLaMA-13B, LoRA reached 76.4 average accuracy, DoRA-r16 reached 77.1, and DoRA-r32 reached 77.9. For LLaMA-3-8B, DoRA-r32 reached 81.5 average accuracy compared with LoRA's 81.2.
 
+In the diffusion extension, DoRA better supported global style adaptation to Chinese ink-wash painting. In the DPO extension, `results/RLHF-results/rlhf_dpo_results.csv` shows LoRA-r32 with the highest reward accuracy and DoRA-r32 with the strongest reward margin, while reward-based metrics were more informative than raw log probability.
 
-## 3. `data/`
+## 7. Conclusion
 
-This directory contains the datasets used for training and evaluation.
+Our re-implementation supports the main intuition behind DoRA: separating direction and magnitude can make PEFT more expressive than standard LoRA under similar parameter budgets. The project also showed that compute constraints affect reproduction fidelity, but scaled experiments and extensions can still reveal useful differences between adaptation methods.
 
-### 3.1 `Chinese-inkwash-paintings-dataset/`
+## 8. References
 
-This folder contains the Chinese painting image samples used for the diffusion experiment. The current workspace includes image files such as:
+Liu, S. Y., Wang, C. Y., Yin, H., Molchanov, P., Wang, Y. C. F., Cheng, K. T., & Chen, M. H. (2024). **DoRA: Weight-Decomposed Low-Rank Adaptation**. arXiv:2402.09353.
 
-- `harvard_*.jpg`
-- `puam_*.jpg`
+Additional resources: Anthropic HH-RLHF dataset; Hugging Face Transformers, PEFT, Diffusers, and PyTorch.
 
-These are the image assets used to build the small painting set for the re-implementation.
+## 9. Acknowledgements
 
-### 3.2 `Commonsense-reasoning-dataset/`
-
-This folder contains evaluation datasets for the 13B commonsense reasoning experiment. Each benchmark folder currently includes `train.json` and `test.json`.
-
-The available benchmarks are:
-
-- `ARC-Challenge/`
-- `ARC-Easy/`
-- `boolq/`
-- `hellaswag/`
-- `openbookqa/`
-- `piqa/`
-- `social_i_qa/`
-- `winogrande/`
-
-If you need to rebuild the dataset locally, keep the same folder structure so the notebooks can locate the expected JSON files.
-
-## 4. `results/`
-
-This directory stores the artifacts generated by the re-implementation.
-
-### 4.1 `Llama13B-Commense-Results/`
-
-This folder contains the outputs from the LLaMA-13B commonsense reasoning experiment.
-
-- `dora_llama13b_rank16.pt`: the saved DoRA checkpoint.
-- `predictions_rank0.csv`: predictions for the baseline setting.
-- `predictions_rank16.csv`: predictions for the rank-16 DoRA setting.
-- `llama13b_methods_comparison.csv`: method comparison results.
-- `table15_llama13b_dora_reproduced_optimized.csv`: the reproduced table-style summary.
-- `method_comparison_chart.png`: chart summarizing method comparison.
-
-### 4.2 `Diffusion-Chinese-painting-results/`
-
-This folder contains the outputs from the Chinese painting diffusion experiment.
-
-- `experiment_results.pkl` and `experiment_results_with_metrics.pkl`: serialized experiment outputs.
-- `generated_images/`: generated samples grouped by method.
-	- `base/`
-	- `dora/`
-	- `full/`
-	- `lora/`
-	Each subfolder currently contains prompt-level images such as `*_prompt_1.png` through `*_prompt_6.png`.
-- `losses/`: loss logs and summaries.
-
-- `metrics/`: evaluation summaries.
-
-- `plots/`: comparison figures, including:
-
-These files document the comparison across base, LoRA, DoRA, and full fine-tuning settings.
-
-### 4.3 `Other-results/`
-
-Find our Image-video understanding task results on VQA dataset in `IVT-results/`, which was unfortunately not saved due to space constraints so we only have a screenshot.
-
-We also tried diffusion models on other datasets, such as line sketches of birthday cake using TU-Berlin dataset and the beloved Slay the Spire 2 Character "The Defect"! 
-
-## 5. `poster/`
-
-The poster PDF used for the in-class presentation:
-
-- `poster_present.pdf`
-
-## 6. `report/`
-
-The final report PDF.
-
-## 7. `LICENSE`
-
-The repository uses the MIT License. See [LICENSE](LICENSE) for the full text.
-
-## 8. `.gitignore`
-
+This project was completed as part of Cornell CS 4782/5782 coursework. We thank the course staff for guidance and the authors of DoRA for releasing the paper and implementation details that made this reproduction possible.
