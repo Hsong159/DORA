@@ -36,6 +36,8 @@ The notebook includes two evaluation paths: our NLL candidate-scoring evaluation
 
 For formal runs with `MAX_TRAIN_SAMPLES = 10000` and `MAX_EVAL_SAMPLES = 200`, skip the `SMOKE_TEST_MODE` configuration cell or set `SMOKE_TEST_MODE = False`. If the smoke-test cell is run as written, it overrides the experiment to `MAX_TRAIN_SAMPLES = 64`, `MAX_EVAL_SAMPLES = 16`, one epoch, and rank 16 only.
 
+For diffusion with DoRA, run `code/Complete_Pipeline_Diffusion_DoRA_Small_Set_Chinese_Paintings.ipynb`. Put your selected training images into directories as specified in the notebook file and install dependencies following instructions of the corresponding cells. Modify instance prompts to fit your images for both training and inference.
+
 For `code/RLHF_ManualDPO_LoRA_vs_CustomDoRA.ipynb`, the provided `results/RLHF-results/rlhf_dpo_results.csv` was produced using LLaMA-7B with 5,000 training samples and 1,000 test samples. This RLHF/DPO run took about 2 hours on a Colab G4 GPU.
 
 
@@ -63,7 +65,14 @@ Our re-implementation supports the main intuition behind DoRA: separating direct
 
 Liu, S. Y., Wang, C. Y., Yin, H., Molchanov, P., Wang, Y. C. F., Cheng, K. T., & Chen, M. H. (2024). **DoRA: Weight-Decomposed Low-Rank Adaptation**. arXiv:2402.09353.
 
+Image datasets for diffusion: 
+
+Traditional Chinese Landscape Painting Dataset: https://github.com/alicex2020/Chinese-Landscape-Painting-Dataset/tree/main
+
+TU-Belin Dataset: https://www.kaggle.com/datasets/zara2099/tu-berlin-hand-sketch-image-dataset
+
 Additional resources: Anthropic HH-RLHF dataset; Hugging Face Transformers, PEFT, Diffusers, and PyTorch.
+
 
 ## 9. Acknowledgements
 
