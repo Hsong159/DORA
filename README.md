@@ -38,6 +38,17 @@ For formal runs with `MAX_TRAIN_SAMPLES = 10000` and `MAX_EVAL_SAMPLES = 200`, s
 
 For `code/RLHF_ManualDPO_LoRA_vs_CustomDoRA.ipynb`, the provided `results/RLHF-results/rlhf_dpo_results.csv` was produced using LLaMA-7B with 5,000 training samples and 1,000 test samples. This RLHF/DPO run took about 2 hours on a Colab G4 GPU.
 
+
+Run `DoRA_weight_decomposition.ipynb` to reproduce the weight decomposition analysis and the Figure 2-style trajectory plots.
+
+Before running the notebook:
+
+1. Put the whole repository in Colab or Google Drive and set `DORA_ROOT` to the folder that contains `datasets/`, `WD_figure2_5k/`, and `dora_weight_decomposition_analysis.py`.
+2. Choose one `BASE_MODEL` in the configuration cell. The notebook currently defaults to `meta-llama/Meta-Llama-3-8B`, but you can switch to the same gated LLaMA checkpoints used in the main reproduction if you have access.
+3. For a full run, skip the smoke-test override cell or set `SMOKE_TEST_MODE = False`; otherwise the notebook will drop to 64 train samples, 16 eval samples, one epoch, and DoRA rank 16 only.
+4. Log in to Hugging Face before loading gated base models such as `meta-llama/Llama-2-7b-hf` or `meta-llama/Meta-Llama-3-8B`.
+
+
 ## 6. Results/Insights
 
 Under our constrained setup, DoRA was generally competitive with LoRA and often improved average commonsense accuracy at higher rank: for LLaMA-13B, LoRA reached 76.4 average accuracy, DoRA-r16 reached 77.1, and DoRA-r32 reached 77.9. For LLaMA-3-8B, DoRA-r32 reached 81.5 average accuracy compared with LoRA's 81.2.
